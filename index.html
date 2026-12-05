@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>archpkg.org — fast pacman database updates over slow links</title>
+<meta name="description" content="pacdelta: byte-exact updates of the Arch Linux sync databases in a few kilobytes, for slow and expensive connections. Plus a public archive of every database version.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><img src="favicon.svg" alt="" width="22" height="22"> archpkg.org</a>
+    <nav>
+      <a href="#install">Install</a>
+      <a href="#how">How it works</a>
+      <a href="#history">History</a>
+      <a href="https://github.com/hjalves/pacdelta">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="wrap">
+    <p class="kicker">pacdelta</p>
+    <h1>Check for Arch Linux updates in kilobytes, not megabytes.</h1>
+    <p class="lead">
+      Every <code>pacman -Sy</code> downloads the whole <code>extra.db</code>,
+      about 9&nbsp;MiB, even when only a few packages changed.
+      pacdelta downloads just the change and rebuilds a file that is
+      <strong>byte-for-byte identical</strong> to the official one. Made for
+      LTE, satellite, metered and otherwise slow connections.
+    </p>
+    <div class="cta">
+      <a class="button" href="#install">Get started</a>
+      <a class="button ghost" href="https://github.com/hjalves/pacdelta">Source on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<section class="numbers">
+  <div class="wrap grid3">
+    <div class="stat">
+      <span class="big">~10&nbsp;KiB</span>
+      <span>to update <code>extra.db</code> one version behind, in one request (instead of 9&nbsp;MiB)</span>
+    </div>
+    <div class="stat">
+      <span class="big">0.7&nbsp;MiB/day</span>
+      <span>for a machine checking every hour (instead of 173&nbsp;MiB/day)</span>
+    </div>
+    <div class="stat">
+      <span class="big">SHA-256</span>
+      <span>verified against the official database before anything is installed</span>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p>From the AUR, with your helper of choice or by hand:</p>
+<pre><code>git clone https://aur.archlinux.org/pacdelta.git
+cd pacdelta &amp;&amp; makepkg -si</code></pre>
+    <p class="note">Needs Python 3.14, curl and gzip. Only the official x86_64 repositories are supported.</p>
+
+    <h3>Use it like <code>pacman -Sy</code></h3>
+<pre><code>sudo pacdelta-client sync
+sudo pacman -Su</code></pre>
+    <p>
+      It updates the databases in <code>/var/lib/pacman/sync</code> in place,
+      under pacman's lock, and gives them the official modification time, so
+      a later <code>pacman -Sy</code> against a normal mirror has nothing to
+      download. Repositories it doesn't publish are left alone.
+    </p>
+
+    <h3>Or with <code>checkupdates</code></h3>
+    <p>
+      <code>pacdelta-checkupdates</code> is a drop-in replacement for
+      <code>checkupdates</code> from pacman-contrib: same options, no root.
+      A <code>sudo pacdelta-client sync</code> afterwards copies the databases
+      it just checked and downloads nothing.
+    </p>
+<pre><code>pacdelta-checkupdates
+sudo pacdelta-client sync &amp;&amp; sudo pacman -Su</code></pre>
+
+    <p class="note">
+      If anything goes wrong (the server is unreachable, a file doesn't match),
+      the client falls back to downloading the full database from your mirror.
+      It never installs a database that isn't identical to the official one.
+    </p>
+  </div>
+</section>
+
+<section id="status" class="alt">
+  <div class="wrap">
+    <h2>Server status</h2>
+    <p>
+      <a href="https://delta.archpkg.org/">delta.archpkg.org</a> checks the
+      official repositories every 10 minutes.
+      <span id="updated"></span>
+    </p>
+    <table class="repos">
+      <thead><tr><th>Repository</th><th>Database</th><th>Current version</th></tr></thead>
+      <tbody id="repos">
+        <tr><td>core</td><td></td><td></td></tr>
+        <tr><td>extra</td><td></td><td></td></tr>
+        <tr><td>multilib</td><td></td><td></td></tr>
+        <tr><td>core-testing</td><td></td><td></td></tr>
+        <tr><td>extra-testing</td><td></td><td></td></tr>
+        <tr><td>multilib-testing</td><td></td><td></td></tr>
+        <tr><td>gnome-unstable</td><td></td><td></td></tr>
+        <tr><td>kde-unstable</td><td></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="grid2">
+      <div>
+        <h3>Patches</h3>
+        <p>
+          For each of the last 48 versions of a database, the server publishes a
+          small binary patch to the current one. A client a version or two
+          behind downloads one file of a few kilobytes.
+        </p>
+      </div>
+      <div>
+        <h3>Buckets</h3>
+        <p>
+          Further behind, the client uses buckets: each database split into
+          thousands of small, content-addressed pieces of related packages. The
+          client splits its own copy the same way, sees which pieces it already
+          has, and downloads only the rest.
+        </p>
+      </div>
+      <div>
+        <h3>Hot list</h3>
+        <p>
+          Packages that change all the time (browsers, kernels, mesa, …) get
+          buckets of their own, so their updates don't drag stable neighbours
+          along. The server learns the list from its own history.
+        </p>
+      </div>
+      <div>
+        <h3>Dictionary</h3>
+        <p>
+          Package descriptions repeat a lot of the same text. Buckets are
+          compressed against a shared zstd dictionary, downloaded once, which
+          makes small buckets several times smaller.
+        </p>
+      </div>
+    </div>
+    <p>
+      Everything is plain static files: any web server or CDN can host a
+      pacdelta server, and nothing runs per request. The details, and the
+      measurements behind them, are in the
+      <a href="https://github.com/hjalves/pacdelta#how-it-works">README</a>
+      and in <a href="https://github.com/hjalves/pacdelta/blob/main/docs/findings.md">docs/findings.md</a>.
+    </p>
+  </div>
+</section>
+
+<section id="history" class="alt">
+  <div class="wrap">
+    <h2>Every version, for a year</h2>
+    <p>
+      The server keeps every version of every database it published over the
+      last 365 days, and any of them can be rebuilt exactly. Useful for
+      bisecting a regression, reproducing an old system, or seeing what
+      changed when.
+    </p>
+<pre><code>pacdelta-client history extra --since 2026-11-30
+pacdelta-client get extra --at 2026-12-01T18:00 -o extra.db</code></pre>
+    <p>
+      Raw snapshots are also on <a href="https://pub.archpkg.org/">pub.archpkg.org</a>:
+      daily copies of every repository database since 2020
+      (<a href="https://pub.archpkg.org/archlinux-archive/">archlinux-archive</a>)
+      and every change since November 2026
+      (<a href="https://pub.archpkg.org/archlinux-hourly/">archlinux-hourly</a>).
+    </p>
+  </div>
+</section>
+
+<section id="self-host">
+  <div class="wrap">
+    <h2>Run your own</h2>
+    <p>
+      <code>pacdelta-server update OUT</code> every few minutes, plus any static
+      file server, ideally with HTTP/2. Point clients at it with
+      <code>--server</code> or <code>PACDELTA_SERVER</code>. See
+      <a href="https://github.com/hjalves/pacdelta#server">the server section of the README</a>.
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      pacdelta is free software under the MIT license.
+      archpkg.org is an independent project, not affiliated with Arch Linux.
+    </p>
+  </div>
+</footer>
+
+<script src="status.js" defer></script>
+</body>
+</html>
