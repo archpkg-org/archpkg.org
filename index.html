@@ -70,7 +70,7 @@ cd pacdelta &amp;&amp; makepkg -si</code></pre>
     <p class="note">Needs Python 3.14, curl and gzip. Only the official x86_64 repositories are supported.</p>
 
     <h3>Use it like <code>pacman -Sy</code></h3>
-<pre><code>sudo pacdelta-client sync
+<pre><code>sudo pacdelta sync
 sudo pacman -Su</code></pre>
     <p>
       It updates the databases in <code>/var/lib/pacman/sync</code> in place,
@@ -83,11 +83,11 @@ sudo pacman -Su</code></pre>
     <p>
       <code>pacdelta-checkupdates</code> is a drop-in replacement for
       <code>checkupdates</code> from pacman-contrib: same options, no root.
-      A <code>sudo pacdelta-client sync</code> afterwards copies the databases
+      A <code>sudo pacdelta sync</code> afterwards copies the databases
       it just checked and downloads nothing.
     </p>
 <pre><code>pacdelta-checkupdates
-sudo pacdelta-client sync &amp;&amp; sudo pacman -Su</code></pre>
+sudo pacdelta sync &amp;&amp; sudo pacman -Su</code></pre>
 
     <p class="note">
       If anything goes wrong (the server is unreachable, a file doesn't match),
@@ -178,8 +178,8 @@ sudo pacdelta-client sync &amp;&amp; sudo pacman -Su</code></pre>
       bisecting a regression, reproducing an old system, or seeing what
       changed when.
     </p>
-<pre><code>pacdelta-client history extra --since 2026-11-30
-pacdelta-client get extra --at 2026-12-01T18:00 -o extra.db</code></pre>
+<pre><code>pacdelta history extra --since 2026-11-30
+pacdelta get extra --at 2026-12-01T18:00 -o extra.db</code></pre>
     <p>
       Raw snapshots are also on <a href="https://pub.archpkg.org/">pub.archpkg.org</a>:
       daily copies of every repository database since 2020
